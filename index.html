@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>كشف الحفظ</title>
 <meta name="theme-color" content="#1d7562">
-<meta name="build" content="e9a80d2afd91">
+<meta name="build" content="f6a4178645da">
 <meta name="application-name" content="كشف الحفظ">
 <meta name="apple-mobile-web-app-title" content="كشف الحفظ">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5105,12 +5105,89 @@ async function shevDlOne(cid,tid){const t=shTch(tid),d=SHEV.d[tid],c=d&&d.classe
  const r=await shevDeliver(f);shToast(r==='cancel'?'أُلغي الحفظ':r==='err'?'تعذّر الحفظ':r==='share'?'اختر «حفظ في الملفات»':'تم تنزيل الإكسل ✓'+(f.state==='no'||f.state==='old'?' (الأستاذ لم يرفعه بعد الطلب)':''))}
 function shevDlAll(tid){const t=shTch(tid),d=SHEV.d[tid];if(!t||!d)return;const cs=d.classes.filter(c=>c.g>=4);if(!cs.length){shToast('لا صفوف في الحلقة الثانية');return}
  let files;try{files=cs.map(c=>shevBuild(t,c,d.req))}catch(e){shToast('تعذّر تجهيز الملفات');return}shevReady(files,shNm(t))}
+/* ---- تحميل إكسلات جميع المعلمين: ملف واحد، ورقة لكل صف (أول أ … سادس ب) بوقفات يختارها المدير لكل حلقة ---- */
+const SHBX={sel:{h1:[],h2:[]},busy:false,av:null,scanning:false,err:false};
+const SHBX_ST={h1:[1,2],h2:[1,2,3]};
+const SHBX_SN=['أول','ثاني','ثالث','رابع','خامس','سادس'];
+const SHBX_H=[['h1','الحلقة الأولى','١ – ٣',c=>c.g<=3],['h2','الحلقة الثانية','٤ – ٦',c=>c.g>=4]];
+const shbxHk=c=>c.g<=3?'h1':'h2';
+const shbxOwned=()=>CLASSES.filter(c=>shOwner(c.id)).slice().sort((a,b)=>a.g-b.g||String(a.sec).localeCompare(String(b.sec),'ar'));
+const shbxNs=n=>n===1?'ورقة واحدة':n===2?'ورقتان':n<=10?shAR(n)+' أوراق':shAR(n)+' ورقة';
+function shbxPlan(){const cls=shbxOwned().filter(c=>SHBX.sel[shbxHk(c)].length),tn=new Set(cls.map(c=>shOwner(c.id).id));return {cls,teachers:[...tn],stu:cls.reduce((a,c)=>a+shStu(c).length,0)}}
+function shbxLabel(){if(SHBX.sel.h1.length===2&&SHBX.sel.h2.length===3)return 'كل-الوقفات';if(SHBX.av&&SHBX_H.every(([k])=>SHBX_ST[k].filter(w=>SHBX.av[k][w].rec>0).every(w=>SHBX.sel[k].includes(w))&&SHBX.sel[k].length===SHBX_ST[k].filter(w=>SHBX.av[k][w].rec>0).length)&&(SHBX.sel.h1.length||SHBX.sel.h2.length))return 'كل-الوقفات-المرصودة';const a=SHBX.sel.h1.slice().sort().join(),b=SHBX.sel.h2.slice().sort().join(),ws=SHBX.sel.h1.length&&SHBX.sel.h2.length?(a===b?SHBX.sel.h1:null):(SHBX.sel.h1.length?SHBX.sel.h1:SHBX.sel.h2);if(!ws)return 'حسب-الاختيار';const o=['','الأولى','الثانية','الثالثة'],s=ws.slice().sort();return s.length===1?'الوقفة-'+o[s[0]]:s.length===3?'كل-الوقفات':'الوقفات-'+s.map(x=>o[x]).join('-و')}
+function shbxSheetName(g,sec,used){let b=(SHBX_SN[g-1]+' '+String(sec)).replace(/[\\\/?*\[\]:]/g,'').trim().slice(0,28),n=b,k=2;while(used.has(n)){n=b+' '+k++}used.add(n);return n}
+const shbxCol=i=>String.fromCharCode(65+i);
+function shbxXlsx(sheets){const enc=new TextEncoder(),X=ofcXe,
+ ST='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="5"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="15"/><color rgb="FF14584A"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF595959"/><name val="Arial"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14584A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F3EE"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF9DBFB2"/></left><right style="thin"><color rgb="FF9DBFB2"/></right><top style="thin"><color rgb="FF9DBFB2"/></top><bottom style="thin"><color rgb="FF9DBFB2"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf><xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+ tx=(r,s,v)=>'<c r="'+r+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+X(v)+'</t></is></c>',
+ nm=(r,s,v)=>v==null?'<c r="'+r+'" s="'+(s===5?6:s)+'"/>':'<c r="'+r+'" s="'+s+'"><v>'+v+'</v></c>',
+ sh=sheets.map((S,si)=>{const k=S.stops.length,last=shbxCol(1+k),rows=[],mg=[];
+  const full=(n,s,v)=>{rows.push('<row r="'+n+'"'+(n===1?' ht="30" customHeight="1"':'')+'>'+tx('A'+n,s,v)+Array.from({length:k+1},(_,j)=>'<c r="'+shbxCol(j+1)+n+'" s="'+s+'"/>').join('')+'</row>');mg.push('A'+n+':'+last+n)};
+  full(1,1,'درجات الوقفات التقويمية — العلوم الشرعية');full(2,2,'الصف: '+S.cls);full(3,2,'اسم المعلم: '+S.teacher);
+  rows.push('<row r="4" ht="34" customHeight="1">'+tx('A4',3,'م')+tx('B4',3,'اسم الطالب')+S.stops.map((w,j)=>tx(shbxCol(2+j)+'4',3,'الوقفة '+shAR(w)+'\n(من '+shAR(20)+')')).join('')+'</row>');
+  S.students.forEach((s,i)=>{const n=5+i;rows.push('<row r="'+n+'" ht="20" customHeight="1">'+nm('A'+n,5,i+1)+tx('B'+n,4,s.name)+s.v.map((v,j)=>nm(shbxCol(2+j)+n,5,v)).join('')+'</row>')});
+  if(!S.students.length){rows.push('<row r="5">'+tx('A5',4,'لا يوجد طلبة في هذا الصف')+'</row>');mg.push('A5:'+last+'5')}
+  const nn=S.stops.filter((w,j)=>S.none&&S.none[j]).map(w=>'الوقفة '+shAR(w));let ln=Math.max(4,4+S.students.length);
+  if(nn.length){ln=Math.max(5,5+S.students.length)+1;const r=ln;rows.push('<row r="'+r+'">'+tx('A'+r,7,'الخانات الرصاصية: لم يتم رصد درجات ('+nn.join('، ')+') لهذا الصف')+'</row>');mg.push('A'+r+':'+last+r)}
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:'+last+ln+'"/><sheetViews><sheetView rightToLeft="1" workbookViewId="0"'+(si===0?' tabSelected="1"':'')+'><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="38" customWidth="1"/><col min="3" max="'+(2+k)+'" width="15" customWidth="1"/></cols><sheetData>'+rows.join('')+'</sheetData><mergeCells count="'+mg.length+'">'+mg.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>'}),
+ ents=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets>'+sheets.map((S,i)=>'<sheet name="'+X(S.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+  ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+  ['xl/styles.xml',ST],...sh.map((x,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',x])].map(([n,s])=>{const d=enc.encode(s);return {n,m:0,c:ofcCrc(d),u:d.length,s:d.length,d}});
+ return ofcZip(ents)}
+async function shbxFetch(tid){const d=SHEV.d[tid];if(d&&!d.err&&Date.now()-d.at<90000)return d.classes;let r;try{r=await srv('sharia_admin_eval',{p_tid:tid})}catch(e){r=null}
+ if(!(r&&r.ok))return null;SHEV.d[tid]={at:Date.now(),req:r.req||null,classes:r.classes||[]};return SHEV.d[tid].classes}
+async function shbxGo(o){const P=shbxPlan(),m=o.querySelector('#shbx-m'),go=o.querySelector('#shbx-go');if(!P.cls.length||SHBX.busy)return;SHBX.busy=true;go.disabled=true;
+ const by={};let done=0,bad=null;const q=P.teachers.slice();
+ const worker=async()=>{while(q.length&&!bad){const tid=q.shift(),cs=await shbxFetch(tid);if(!cs){bad=tid;return}by[tid]=cs;done++;m.textContent='جارٍ جمع الدرجات… '+shAR(done)+' من '+shAR(P.teachers.length)+' معلماً'}};
+ await Promise.all([worker(),worker(),worker()]);
+ if(bad){SHBX.busy=false;go.disabled=false;const t=shTch(bad);m.textContent='تعذّر جلب درجات '+(t?'أ. '+shNm(t):'أحد المعلمين')+'. حاول مرة ثانية.';return}
+ const used=new Set(),sheets=[];
+ try{P.cls.forEach(c=>{const t=shOwner(c.id),dc=(by[t.id]||[]).find(x=>x.id===c.id);if(!dc)return;const ws=SHBX.sel[shbxHk(c)].slice().sort(),stu=(dc.students||[]).slice().sort((a,b)=>arCmp(a.name,b.name)).map(s=>({name:s.name,v:ws.map(w=>shevEff(s,w))}));
+   sheets.push({name:shbxSheetName(c.g,c.sec,used),cls:shCn(c),teacher:'أ. '+shNm(t),stops:ws,students:stu,none:ws.map((w,j)=>stu.every(x=>x.v[j]==null))})});
+  if(!sheets.length)throw new Error('none');
+  const blob=shbxXlsx(sheets),name='درجات-الوقفات-جميع-المعلمين-'+shbxLabel()+'.xlsx',r=await shevDeliver({blob,name});
+  SHBX.busy=false;o.remove();shToast(r==='cancel'?'أُلغي الحفظ':r==='err'?'تعذّر الحفظ':r==='share'?'اختر «حفظ في الملفات»':'تم تنزيل الإكسل ✓ ('+shbxNs(sheets.length)+')')}
+ catch(e){SHBX.busy=false;go.disabled=false;m.textContent='تعذّر تجهيز الملف.'}}
+async function shbxScan(o,paint){if(SHBX.scanning)return;SHBX.scanning=true;SHBX.err=false;paint();
+ const tids=[...new Set(shbxOwned().map(c=>shOwner(c.id).id))],by={},q=tids.slice();let bad=false;
+ const worker=async()=>{while(q.length&&!bad){const tid=q.shift(),cs=await shbxFetch(tid);if(!cs){bad=true;return}by[tid]=cs}};
+ await Promise.all([worker(),worker(),worker()]);SHBX.scanning=false;
+ if(bad){SHBX.err=true;paint();return}
+ const av={h1:{},h2:{}};SHBX_H.forEach(([k])=>SHBX_ST[k].forEach(w=>av[k][w]={rec:0,tot:0}));
+ Object.values(by).forEach(cs=>cs.forEach(c=>{const k=shbxHk(c);(c.students||[]).forEach(st=>SHBX_ST[k].forEach(w=>{av[k][w].tot++;if(shevEff(st,w)!=null)av[k][w].rec++}))}));
+ SHBX.av=av;SHBX_H.forEach(([k])=>{SHBX.sel[k]=SHBX.sel[k].filter(w=>av[k][w].rec>0)});paint()}
+function shbxAsk(){const old=document.getElementById('shbx-ask');if(old)old.remove();const o=document.createElement('div');o.id='shbx-ask';
+ o.style.cssText='position:fixed;inset:0;z-index:2147483200;background:rgba(4,28,23,.7);display:grid;place-items:center;direction:rtl;font-family:Cairo,system-ui,sans-serif';
+ SHBX.av=null;SHBX.sel={h1:[],h2:[]};
+ const base='font:900 13px inherit;font-family:inherit;padding:8px 14px;border-radius:99px;cursor:pointer;';
+ const chS=(st)=>st==='sel'?base+'border:1.5px solid #fff3b0;background:linear-gradient(135deg,#FFE08A,#E0A21B);color:#3b2a00':st==='yel'?base+'border:1.5px solid #F4D56B;background:rgba(244,213,107,.22);color:#FFE9A8':base+'cursor:default;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:rgba(255,255,255,.4)';
+ const avl=(k,w)=>!!(SHBX.av&&SHBX.av[k][w].rec>0);
+ const paint=()=>{const P=shbxPlan(),own=shbxOwned(),eq=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x)),ready=!!SHBX.av;
+  const allOf=k=>SHBX_ST[k].filter(w=>avl(k,w));
+  const pre=[['الأولى للجميع',[1],[1]],['الثانية للجميع',[2],[2]],['كل الوقفات',[1,2],[1,2,3]]].map(([n,a,b],i)=>{const x=a.filter(w=>avl('h1',w)),y=b.filter(w=>avl('h2',w)),on=ready&&(x.length||y.length)&&eq(SHBX.sel.h1,x)&&eq(SHBX.sel.h2,y);return `<button data-pre="${i}" ${ready&&(x.length||y.length)?'':'disabled'} style="${chS(on?'sel':ready&&(x.length||y.length)?'yel':'off')}">${on?'✓ ':''}${n}</button>`}).join('');
+  const hs=SHBX_H.map(([k,nm,rg,f])=>{const cs=own.filter(f);return `<div style="margin-top:12px"><div style="font-size:13px;font-weight:900;color:#F4D56B">${nm} (${rg}) <span style="font-weight:700;opacity:.8;font-size:11.5px">· ${shAR(cs.length)} ${cs.length===1?'صف':'صفوف'}</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:flex-start">${SHBX_ST[k].map(w=>{const on=SHBX.sel[k].includes(w),has=avl(k,w),a=SHBX.av&&SHBX.av[k][w],st=!ready?'off':on?'sel':has?'yel':'off';return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><button data-w="${k}:${w}" ${has?'':'disabled'} style="${chS(st)}">${on?'✓ ':''}وقفة ${shAR(w)}</button><span style="font-size:10.5px;font-weight:700;opacity:${has?.85:.7};${has?'':'color:#ffd0ca'}">${!ready?'…':has?shAR(a.rec)+' من '+shAR(a.tot)+' مرصود':'لم يتم رصد درجات'}</span></div>`}).join('')}</div></div>`}).join('');
+  const sum=SHBX.scanning||(!ready&&!SHBX.err)?'جارٍ فحص الوقفات المرصودة…':SHBX.err?'تعذّر فحص الدرجات':P.cls.length?shbxNs(P.cls.length)+' · '+shAR(P.stu)+' طالباً · '+shevNt(P.teachers.length):'اضغط على الوقفات التي تريد تنزيلها';
+  o.innerHTML=`<div style="width:min(400px,93vw);max-height:90vh;overflow:auto;background:#0f4f3c;color:#fff;border:1.5px solid #F4D56B;border-radius:26px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.5)"><div style="font-size:16px;font-weight:900;color:#F4D56B">⬇ تحميل إكسلات جميع المعلمين</div>
+  <div style="font-size:12px;line-height:1.9;margin:6px 0 4px;opacity:.92">ملف إكسل واحد، فيه ورقة لكل صف (أول أ، أول ب … سادس ب): اسم الصف واسم الأستاذ ثم أسماء الطلبة ودرجاتهم. الوقفات الصفراء فيها درجات، والرصاصية لم يُرصد فيها شيء. اضغط على ما تريد تنزيله.</div>
+  <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">${pre}</div>${hs}
+  <div style="margin-top:14px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);font-size:12.5px;font-weight:800">${sum}</div>
+  ${SHBX.err?'<button id="shbx-rt" style="width:100%;margin-top:10px;font-family:inherit;font-weight:900;font-size:13px;padding:9px;border-radius:99px;border:1px solid #F4D56B;background:rgba(244,213,107,.2);color:#FFE9A8;cursor:pointer">إعادة المحاولة</button>':''}
+  <button id="shbx-go" ${P.cls.length&&ready?'':'disabled'} style="width:100%;margin-top:12px;font-family:inherit;font-weight:900;font-size:15px;padding:12px;border-radius:99px;border:0;background:linear-gradient(135deg,#FFE08A,#E0A21B);color:#3b2a00;cursor:pointer;${P.cls.length&&ready?'':'opacity:.45;cursor:default'}">تجهيز الملف وتنزيله</button>
+  <button id="shbx-x" style="width:100%;margin-top:8px;font-family:inherit;font-weight:800;font-size:13px;padding:9px;border-radius:99px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;cursor:pointer">إلغاء</button><div id="shbx-m" style="font-size:11.5px;margin-top:8px;opacity:.9;min-height:16px;text-align:center"></div></div>`;
+  o.querySelector('#shbx-x').onclick=()=>{if(!SHBX.busy)o.remove()};
+  const rt=o.querySelector('#shbx-rt');if(rt)rt.onclick=()=>shbxScan(o,paint);
+  o.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{if(SHBX.busy||b.disabled)return;const p=[[[1],[1]],[[2],[2]],[[1,2],[1,2,3]]][+b.dataset.pre];SHBX.sel.h1=p[0].filter(w=>avl('h1',w));SHBX.sel.h2=p[1].filter(w=>avl('h2',w));paint()});
+  o.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{if(SHBX.busy||b.disabled)return;const [k,w]=b.dataset.w.split(':'),a=SHBX.sel[k],i=a.indexOf(+w);if(i>=0)a.splice(i,1);else a.push(+w);a.sort();paint()});
+  const g=o.querySelector('#shbx-go');if(g)g.onclick=()=>shbxGo(o)};
+ paint();document.body.appendChild(o);shbxScan(o,paint)}
 /* ---- طلب الرفع + ملخص صفحة المعلمين ---- */
 async function shevSumLoad(){if(SHEV.busy.sum)return;SHEV.busy.sum=1;let r;try{r=await srv('sharia_admin_eval_sum',{})}catch(e){r=null}SHEV.busy.sum=0;
  SHEV.sum=(r&&r.ok)?{at:Date.now(),classes:r.classes||[]}:{at:Date.now(),err:true,classes:[]};if(SHA.v==='teachers'){SHA.tkeep=true;shRender()}}
 function shevTop(){const d=SHEV.sum;if(!d||(Date.now()-d.at>90000&&!SHEV.busy.sum))shevSumLoad();
  const cls=(d&&d.classes)||[],raised=cls.filter(c=>shevSt(c,c.req)==='ok').length,last=cls.reduce((m,c)=>c.req&&(!m||c.req>m)?c.req:m,'');
- return `<div class="glass card" style="border-color:#FFD35A">${SHEV_CSS}<div class="t" style="font-size:14.5px">📣 الكشف التقويمي</div><div class="mut">${d&&!d.err?(last?'آخر طلب للرفع: '+shevWhen(last)+' · ':'لم تطلب الرفع بعد · ')+'رُفعت '+shAR(raised)+' من '+shevNc(cls.length):d&&d.err?'تعذّر التحميل':'جارٍ التحميل…'}</div><div class="btn" data-evrq="all" style="margin-top:9px">طلب رفع من جميع المعلمين</div></div>`}
+ return `<div class="glass card" style="border-color:#FFD35A">${SHEV_CSS}<div class="t" style="font-size:14.5px">📣 الكشف التقويمي</div><div class="mut">${d&&!d.err?(last?'آخر طلب للرفع: '+shevWhen(last)+' · ':'لم تطلب الرفع بعد · ')+'رُفعت '+shAR(raised)+' من '+shevNc(cls.length):d&&d.err?'تعذّر التحميل':'جارٍ التحميل…'}</div><div class="btn" data-evrq="all" style="margin-top:9px">طلب رفع من جميع المعلمين</div><div class="btn" data-evbx="1" style="margin-top:8px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4)">⬇ تحميل إكسلات جميع المعلمين</div></div>`}
 function shevSq(tid){const d=SHEV.sum;if(!d||d.err)return '';const cs=d.classes.filter(c=>c.tid===tid);if(!cs.length)return '';
  return `<div class="she-sq" style="margin:8px 0 0">${cs.map(c=>{const st=shevSt(c,c.req);return `<span class="she-q m ${st} ${st==='no'&&c.req?'req':''}" title="${shCn(c)}">${shAR(c.g)}<small>${esc(c.sec)}</small></span>`}).join('')}</div>`}
 const shevNc=n=>n===1?'صف واحد':n===2?'صفين':shAR(n)+' صفوف',shevNt=n=>n===1?'معلم واحد':n===2?'معلمين':shAR(n)+' معلمين';
@@ -5126,6 +5203,7 @@ function shevAsk(who){const all=who==='all',t=all?null:shTch(+who),cls=((SHEV.su
   if(r&&r.ok){SHEV.d={};SHEV.sum=null;SHA.tkeep=true;shRender();shToast('أُرسل الطلب ✓')}else shToast('تعذّر إرسال الطلب')}}
 {const px=shXClick;shXClick=async function(e){const t=e.target,q=s=>t.closest(s);let d;
  if(d=q('[data-evrq]')){shevAsk(d.dataset.evrq);return true}
+ if(d=q('[data-evbx]')){shbxAsk();return true}
  if(d=q('[data-evq]')){const [cid,tid]=d.dataset.evq.split(':');SHEV.sel[+tid]=+cid;SHA.tkeep=true;shRender();return true}
  if(d=q('[data-evdl]')){const [cid,tid]=d.dataset.evdl.split(':');shevDlOne(cid,+tid);return true}
  if(d=q('[data-evdlall]')){shevDlAll(+d.dataset.evdlall);return true}
@@ -7498,7 +7576,7 @@ document.querySelectorAll('[data-logout]').forEach(b=>b.onclick=()=>{if(ROLE==='
 document.querySelectorAll('#t-tabs [data-tab]').forEach(b=>b.onclick=()=>go({tas:'tas',roster:'home',curr:'curr',msgs:'msgs',nom:'nom'}[b.dataset.tab]));
 document.querySelectorAll('#s-student [data-jump]').forEach(b=>b.onclick=()=>setSubS(b.dataset.jump==='beh'?'beh':b.dataset.jump==='msg'?'msg':b.dataset.jump==='mosque'?'mosque':'hifz'));
 /* تحديث تلقائي: لو في نسخة أحدث من الموقع ينزلها بدل النسخة المحفوظة في الجهاز */
-const BUILD='e9a80d2afd91';
+const BUILD='f6a4178645da';
 async function checkUpdate(){
   try{
     if(location.protocol!=='https:')return;
