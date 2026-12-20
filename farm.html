@@ -1088,7 +1088,7 @@ const tabHL=m=>{$('tabs').querySelectorAll('.so,.fb').forEach(d=>d.classList.tog
 function clearTile(q){if(q.plant){q.pg.remove(q.plant);q.plant=null}Object.assign(q,{type:-1,w:0,stage:-1});syncLife(q)}
 const likeCnt=n=>'سبقت '+AR(n)+' إعجاب';
 const likeTxt=n=>n===2?'إعجابان':n===1?'إعجاب واحد':'';
-function heartHTML(i){if(VIS){const a=VIS;return a.today?`<div class="hb adm done">🤍</div><span>أعجبتَ اليوم ✓</span>`:`<div class="hb adm" data-al="1">🤍</div><span>إعجاب +٥ لترات</span>`}
+function heartHTML(i){if(VIS){const a=VIS;if(a.t){if(!a.mine)return '';return a.today?`<div class="hb adm done">🤍</div><span>أعجبتَ اليوم ✓</span>`:a.left>0?`<div class="hb adm" data-al="1">🤍</div><span>أرسل إعجابك</span>`:`<div class="hb adm done">🤍</div><span>خلصت إعجاباتك اليوم</span>`}return a.today?`<div class="hb adm done">🤍</div><span>أعجبتَ اليوم ✓</span>`:`<div class="hb adm" data-al="1">🤍</div><span>إعجاب +٥ لترات</span>`}
  if(RMODE){const f=FM.friend||FR.cur;if(!f||!f.cm)return ''}
  const rem=2-FR.n,liked=FR.liked.has(i);
  if(liked)return `<div class="hb done">❤</div><span>${rem>0?'باقي لك '+likeTxt(rem):'انتهت إعجاباتك لهذا اليوم'}</span>`;
@@ -1184,7 +1184,7 @@ async function viewFriend(i,kind){const fr=FRL[i];if(!fr)return;
 async function likeFriend(i,c){if(FR.n>=2||FR.liked.has(i))return;
  if(RMODE){const r=await brpc('like',{to:i,c:c|0});if(r&&r.ok){FR.liked.add(i);FR.n++;S.store+=1;toast('💚 +١ لتر في إبريقك');hud();fcard()}else if(r&&r.error==='limit'){FR.n=2;toast('انتهت إعجاباتك لهذا اليوم');fcard()}else if(r&&r.error==='dup'){FR.liked.add(i);fcard()}else toast('تعذّر إرسال الإعجاب، حاول مجدداً');return}
  FR.liked.add(i);FR.n++;S.store+=1;toast('💚 +١ لتر في إبريقك');hud();fcard()}
-async function admLike(){if(!VIS||VIS.today)return;const r=await brpc('adm-like',{sid:VIS.id});if(r&&r.ok){VIS.today=true;VIS.likes=+r.likes||VIS.likes+1;toast('❤ أعجبتَ بالمزرعة (+٥ لترات للطالب)');fcard();try{burst(new T.Vector3(0,3,0),30)}catch(e){}}else if(r&&r.error==='dup'){VIS.today=true;fcard();toast('سبق أن أعجبتَ بهذه المزرعة اليوم')}else toast('تعذّر الإرسال، حاول مجدداً')}
+async function admLike(){if(!VIS||VIS.today)return;const r=await brpc('adm-like',{sid:VIS.id});if(r&&r.ok){VIS.today=true;VIS.likes=+r.likes||VIS.likes+1;if(VIS.t)VIS.left=r.left;toast(VIS.t?'❤ وصل إعجابك للطالب':'❤ أعجبتَ بالمزرعة (+٥ لترات للطالب)');fcard();try{burst(new T.Vector3(0,3,0),30)}catch(e){}}else if(r&&r.error==='limit'){VIS.left=0;fcard();toast('إعجاباتك الثلاثة لهذا اليوم خلصت')}else if(r&&r.error==='dup'){VIS.today=true;fcard();toast('سبق أن أعجبتَ بهذه المزرعة اليوم')}else toast('تعذّر الإرسال، حاول مجدداً')}
 document.addEventListener('pointerdown',e=>{const t=e.target;let d;if(t.closest('[data-fx]')){closeFriends();return}if(d=t.closest('[data-fv]')){const[i,k]=d.dataset.fv.split(',');viewFriend(+i,k);return}if(d=t.closest('[data-fk]')){viewFriend(FR.idx,d.dataset.fk);return}if(d=t.closest('[data-fl]')){likeFriend(+d.dataset.fl)}if(t.closest('[data-al]'))admLike()});
 $('cgear').addEventListener('click',()=>$('ctl').classList.toggle('on'));
 $('home').innerHTML=I('home');$('home').addEventListener('pointerdown',()=>gSend(true),true);$('home').addEventListener('pointerdown',()=>{if(parent!==window){try{parent.postMessage({type:'farm-home'},location.origin)}catch(e){}return}toast('↩ رجوع');setTimeout(()=>{if(history.length>1)history.back();else location.href='./'},350)});
